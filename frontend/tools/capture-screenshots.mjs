@@ -210,7 +210,12 @@ try {
   assert.equal(refreshResponse.status(), 200, 'Admin session survives the public detail reload');
   await refreshResponse.finished();
   await admin.getByRole('button', { name: 'Mostrar imagen 3' }).click();
-  await admin.getByText('IMAGEN NO DISPONIBLE').waitFor({ timeout: 15000 });
+  const fallback = admin.locator('.detail-poster').getByRole('img', { name: 'Fotografía de ambiente' });
+  await fallback.waitFor({ timeout: 15000 });
+  assert.ok(await fallback.evaluate(async (image) => {
+    await image.decode();
+    return image.naturalWidth > 0 && new URL(image.currentSrc).pathname.startsWith('/images/nightlife/');
+  }), 'A missing gallery image is replaced by a working local photograph');
   console.log('Gallery editor add, move, remove and save persisted; carousel image fallback rendered.');
 
   await admin.goto('/dashboard/events/create');
