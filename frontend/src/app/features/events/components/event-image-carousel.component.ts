@@ -1,3 +1,4 @@
+import { needsPhoto, scenePhoto } from '../../../shared/components/event-photo';
 import { Component, computed, effect, input, signal } from '@angular/core';
 import type { Event, EventImage } from '../../../core/models/domain.model';
 
@@ -9,13 +10,18 @@ export class EventImageCarouselComponent {
   readonly event = input.required<Event>();
   readonly images = computed<EventImage[]>(() => {
     const event = this.event();
-    if (event.images?.length) return event.images;
+    const photo = scenePhoto(event.slug, event.eventType);
+    const fallback = { ...photo, altText: 'Fotografía de ambiente' };
+    if (event.images?.length) return event.images.map((image, index) => needsPhoto(image.url)
+      ? { ...image, ...scenePhoto(index ? event.slug + index : event.slug, event.eventType), altText: fallback.altText } : image);
+    if (needsPhoto(event.posterUrl)) return [{ id: 'scene', position: 0, ...fallback }];
     return event.posterUrl ? [{ id: 'legacy-cover', url: event.posterUrl, position: 0,
       altText: event.title, sourceUrl: event.imageSourceUrl ?? null }] : [];
   });
   readonly selectedIndex = signal(0);
   readonly imageLoaded = signal(false);
   readonly brokenUrls = signal<Set<string>>(new Set());
+  readonly fallbackPhoto = computed(() => scenePhoto(this.event().slug, this.event().eventType));
   readonly currentImage = computed(() => this.images()[this.selectedIndex()] ?? null);
 
   constructor() {

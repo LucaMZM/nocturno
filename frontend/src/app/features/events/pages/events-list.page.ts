@@ -1,3 +1,4 @@
+import { EventBanner } from '../components/event-banner';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { ShopPaginationComponent } from '../../shop/components/shop-pagination';
 import { Component, computed, effect, inject, OnInit, OnDestroy, signal, untracked } from '@angular/core';
@@ -35,6 +36,7 @@ import { toApiProblem } from '../../../shared/utils/api-error';
 @Component({
   selector: 'app-events-list-page',
   imports: [
+    EventBanner,
     ShopPaginationComponent, SearchBarComponent,
     QuickDateFiltersComponent,
     EventFiltersComponent,

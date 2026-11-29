@@ -100,15 +100,23 @@ export function buildEventListQuery(filters) {
     distance: 'geo.distance_km ASC NULLS LAST, e.starts_at ASC',
   }[filters.sort ?? 'date'];
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const filteredFrom = `FROM events e JOIN venues v ON v.id = e.venue_id ${priceSql} ${geoJoin}`;
   const filterValues = [...values];
   values.push(filters.limit, (filters.page - 1) * filters.limit);
   return {
     sql: `SELECT e.*, v.name AS venue_name, v.slug AS venue_slug, v.municipality, v.province, v.latitude AS venue_latitude, v.longitude AS venue_longitude,
       tickets.min_price, tickets.ticket_availability, gallery.images, ${hasCoordinates ? 'geo.distance_km' : 'NULL::double precision'} AS distance_km,
-      count(*) OVER() AS total_count FROM events e JOIN venues v ON v.id = e.venue_id ${priceSql} ${gallerySql} ${geoJoin} ${clause}
+      count(*) OVER() AS total_count ${filteredFrom} ${gallerySql} ${clause}
       ORDER BY ${order}, e.id LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
-    countSql: `SELECT count(*) AS total FROM events e JOIN venues v ON v.id = e.venue_id ${priceSql} ${geoJoin} ${clause}`,
+    countSql: `SELECT count(*) AS total ${filteredFrom} ${clause}`,
+    popularSql: `SELECT e.slug, e.title, e.poster_url AS "posterUrl", v.municipality
+      ${filteredFrom}
+      JOIN event_daily_views views ON views.event_id = e.id
+        AND views.day BETWEEN (NOW() AT TIME ZONE 'Europe/Madrid')::date - 29 AND (NOW() AT TIME ZONE 'Europe/Madrid')::date
+      ${clause} AND e.ends_at > NOW()
+      GROUP BY e.id, v.municipality HAVING sum(views.views) > 0
+      ORDER BY sum(views.views) DESC, e.starts_at, e.id LIMIT 6`,
     filterValues,
   };
 }

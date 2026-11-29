@@ -1,11 +1,12 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { EventPhoto } from '../../../shared/components/event-photo';
+import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Event } from '../../../core/models/domain.model';
 import { eventDate, eventTime, euro, readableTag, formatDistance } from '../../../shared/utils/format';
 
 @Component({
   selector: 'app-event-card',
-  imports: [RouterLink],
+  imports: [EventPhoto, RouterLink],
   template: `
     <article class="event-card">
       <div class="poster-frame">
@@ -14,26 +15,8 @@ import { eventDate, eventTime, euro, readableTag, formatDistance } from '../../.
           [attr.aria-label]="'Ver ' + event().title"
           class="poster-link"
         >
-          @if (coverUrl(); as imageUrl) {
-            <img [src]="imageUrl" [alt]="coverAlt()" loading="lazy" (error)="brokenUrl.set(imageUrl)" />
-          } @else {
-            <div
-              class="poster-placeholder"
-              [class.poster-warm]="
-                event().eventType === 'ROOFTOP' || event().eventType === 'BEACH_CLUB'
-              "
-              [class.poster-earth]="
-                event().eventType === 'CONCERT' || event().eventType === 'JAZZ_CLUB'
-              "
-            >
-              <span class="poster-top">NOCTURNO.</span>
-              <strong class="poster-art">{{ posterWord(event().eventType) }}</strong>
-              <span class="poster-bottom"
-                >{{ event().municipality || 'EN DIRECTO' }} /
-                {{ event().eventType.replaceAll('_', ' ') }}</span
-              >
-            </div>
-          }
+          <img [eventPhoto]="coverImage()?.url ?? event().posterUrl" [photoKey]="event().slug"
+            [photoType]="event().eventType" [alt]="coverAlt()" loading="lazy" />
         </a>
 
         @if (event().status === 'SOLD_OUT') {
@@ -106,11 +89,6 @@ import { eventDate, eventTime, euro, readableTag, formatDistance } from '../../.
 export class EventCardComponent {
   readonly event = input.required<Event>();
   readonly coverImage = computed(() => this.event().images?.[0] ?? null);
-  readonly brokenUrl = signal<string | null>(null);
-  readonly coverUrl = computed(() => {
-    const url = this.coverImage()?.url ?? this.event().posterUrl;
-    return url === this.brokenUrl() ? null : url;
-  });
   readonly coverAlt = computed(() => this.coverImage()?.altText || 'Imagen de ' + this.event().title);
   readonly isFavorite = input(false);
   readonly favoritePending = input(false);

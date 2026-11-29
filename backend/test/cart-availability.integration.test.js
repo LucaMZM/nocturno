@@ -13,7 +13,22 @@ test('cart reports real availability, price and image without deleting stale sel
     await pool.query("INSERT INTO venues(id,name,slug,type,province,municipality,address) VALUES($1,'Cart venue',$2,'CLUB','Valencia','Valencia','Fixture')", [venue,venue]);
     await pool.query("INSERT INTO events(id,venue_id,title,slug,event_type,starts_at,ends_at,status,poster_url) VALUES($1,$2,'Cart night',$3,'CLUB',NOW()+interval '1 day',NOW()+interval '2 days','PUBLISHED','/posters/event-01.svg')", [event,venue,'cart-'+event]);
     await pool.query("INSERT INTO ticket_types(id,event_id,name,price,quantity,max_per_user) VALUES($1,$2,'General',14,6,6)", [type,event]);
-    let cart = await cartService.addItem(user,{ ticketTypeId:type,quantity:2 });
+    const addKey = randomUUID();
+    const add = key => cartService.addItem(user, { ticketTypeId: type, quantity: 1 }, key);
+    await Promise.all([add(addKey), add(addKey), add(randomUUID())]);
+    let cart = await cartService.getCart(user);
+    await assert.rejects(() => cartService.addItem(user, { ticketTypeId: type, quantity: 2 }, addKey),
+      { code: 'IDEMPOTENCY_CONFLICT' });
+    const id = cart.items[0].id;
+    const competing = await Promise.allSettled([3, 4].map(q => cartService.updateItem(user, id, q, randomUUID(), 2)));
+    assert.equal(competing.filter(result => result.status === 'fulfilled').length, 1);
+    assert.equal(competing.find(result => result.status === 'rejected').reason.code, 'CART_CHANGED');
+    const clearKey = randomUUID();
+    await cartService.clear(user, clearKey);
+    await Promise.all([add(randomUUID()), add(randomUUID())]);
+    cart = await cartService.clear(user, clearKey);
+    assert.equal(cart.items[0].quantity, 2, 'replaying clear preserves newly added items');
+    await assert.rejects(() => cartService.updateItem(user, id, 1, randomUUID()), { code: 'CART_ITEM_NOT_FOUND' });
     assert.equal(cart.totalCents,2800);
     assert.equal(cart.items[0].purchasable,true);
     assert.equal(cart.items[0].imageUrl,'/posters/event-01.svg');

@@ -8,11 +8,12 @@ interface AuthState {
   user: User | null;
   initialized: boolean;
   loading: boolean;
+  formError: string | null;
   error: string | null;
 }
 
 const initialState: AuthState = {
-  user: null, initialized: false, loading: false, error: null
+  user: null, initialized: false, loading: false, formError: null, error: null
 };
 
 export const AuthStore = signalStore(
@@ -33,7 +34,7 @@ export const AuthStore = signalStore(
     }
     function acceptSession(session: AuthSession) {
       patchState(store, { user: session.user,
-        initialized: true, loading: false, error: null });
+        initialized: true, loading: false, formError: null, error: null });
     }
     async function refresh(): Promise<boolean> {
       if (loggedOut) return false;
@@ -70,34 +71,34 @@ export const AuthStore = signalStore(
       },
       async login(email: string, password: string): Promise<boolean> {
         const requestVersion = ++sessionVersion;
-        patchState(store, { loading: true, error: null });
+        patchState(store, { loading: true, formError: null, error: null });
         try { const session = (await serialize(() => api.login(email, password))).data;
           if (requestVersion !== sessionVersion) return false;
           loggedOut = false; acceptSession(session); return true; }
         catch (error) {
           if (requestVersion !== sessionVersion) return false;
           patchState(store, { loading: false,
-            error: toApiProblem(error, 'No hemos podido iniciar sesión. Revisa tus datos.').message });
+            formError: toApiProblem(error, 'No hemos podido iniciar sesión. Revisa tus datos.').message });
           return false;
         }
       },
       async register(email: string, password: string, displayName: string): Promise<boolean> {
         const requestVersion = ++sessionVersion;
-        patchState(store, { loading: true, error: null });
+        patchState(store, { loading: true, formError: null, error: null });
         try { const session = (await serialize(() => api.register(email, password, displayName))).data;
           if (requestVersion !== sessionVersion) return false;
           loggedOut = false; acceptSession(session); return true; }
         catch (error) {
           if (requestVersion !== sessionVersion) return false;
           patchState(store, { loading: false,
-            error: toApiProblem(error, 'No hemos podido crear la cuenta.').message });
+            formError: toApiProblem(error, 'No hemos podido crear la cuenta.').message });
           return false;
         }
       },
       async logout() {
         const requestVersion = ++sessionVersion;
         loggedOut = true;
-        patchState(store, { user: null, initialized: true, loading: true, error: null });
+        patchState(store, { user: null, initialized: true, loading: true, formError: null, error: null });
         try { await serialize(() => api.logout()); }
         catch {
           if (requestVersion === sessionVersion)
@@ -112,6 +113,7 @@ export const AuthStore = signalStore(
         patchState(store, { user });
         return true;
       },
+      clearFormError() { patchState(store, { formError: null }); },
       clearError() { patchState(store, { error: null }); }
     };
   })

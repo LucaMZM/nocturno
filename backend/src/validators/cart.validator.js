@@ -6,5 +6,6 @@ export const cartItemCreate = z.object({
 }).strict();
 
 export const cartItemUpdate = z.object({
+  expectedQuantity: z.number().int().min(1).max(10).optional(),
   quantity: z.number().int().min(1).max(10)
 }).strict();

@@ -106,6 +106,9 @@
             </button>
           </div>
         }
+        @if (eventsStore.mostVisited(); as ranking) {
+          <app-event-banner title="Más visitados" empty="Todavía no hay visitas en los últimos 30 días con estos filtros." [events]="ranking" />
+        }
         @if (view() === 'map') {
           @if (mapLoading()) { <p role="status" class="map-status">Situando eventos en el mapa…</p> }
           @else if (mapError()) { <p class="inline-alert" role="alert">{{ mapError() }} <button type="button" (click)="loadMap()">Reintentar</button></p> }

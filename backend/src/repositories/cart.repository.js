@@ -14,6 +14,15 @@ export const cartRepository = {
   async lockCart(client, cartId) {
     await client.query('SELECT id FROM carts WHERE id = $1 FOR UPDATE', [cartId]);
   },
+  async claimOperation(client, cartId, key, intent) {
+    const args = [cartId, key, JSON.stringify(intent)];
+    const inserted = await client.query(
+      'INSERT INTO cart_operations(cart_id,operation_key,intent) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', args);
+    if (inserted.rowCount) return 'new';
+    const result = await client.query(
+      'SELECT intent = $3::jsonb AS matches FROM cart_operations WHERE cart_id=$1 AND operation_key=$2', args);
+    return result.rows[0].matches ? 'replay' : 'conflict';
+  },
   async listItems(cartId, client = getPool()) {
     const { rows } = await client.query(
       `SELECT ci.id, ci.ticket_type_id, ci.quantity, ci.created_at, ci.updated_at,
@@ -59,12 +68,12 @@ export const cartRepository = {
        ON CONFLICT (cart_id, ticket_type_id) DO UPDATE SET quantity = EXCLUDED.quantity`,
       [cartId, ticketTypeId, quantity]);
   },
-  async removeItem(cartId, itemId) {
-    const { rowCount } = await getPool().query(
+  async removeItem(cartId, itemId, client = getPool()) {
+    const { rowCount } = await client.query(
       'DELETE FROM cart_items WHERE cart_id = $1 AND id = $2', [cartId, itemId]);
     return rowCount > 0;
   },
-  async clear(cartId) {
-    await getPool().query('DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
+  async clear(cartId, client = getPool()) {
+    await client.query('DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
   }
 };

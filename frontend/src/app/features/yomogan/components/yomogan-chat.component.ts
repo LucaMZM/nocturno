@@ -1,3 +1,4 @@
+import { EventPhoto } from '../../../shared/components/event-photo';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -14,7 +15,7 @@ import { YomoganMessage } from '../services/yomogan-api.service';
 
 @Component({
   selector: 'app-yomogan-chat',
-  imports: [RouterLink],
+  imports: [EventPhoto, RouterLink],
   templateUrl: './yomogan-chat.component.html',
   styleUrl: './yomogan-chat.component.css',
 })

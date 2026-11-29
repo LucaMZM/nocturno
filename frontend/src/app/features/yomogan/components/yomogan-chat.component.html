@@ -102,16 +102,8 @@
             <p class="yomogan-message-text">{{ message.content }}</p>
             @for (event of message.reply?.events ?? []; track event.id) {
               <a class="yomogan-event" [routerLink]="event.href" (click)="openChanged.emit(false)">
-                @if (event.posterUrl) {
-                  <img
-                    [src]="event.posterUrl"
-                    [alt]="event.venueName"
-                    loading="lazy"
-                    (error)="hideImage($event)"
-                  />
-                }
+                <img [eventPhoto]="event.posterUrl" [photoKey]="event.slug" [alt]="event.title" loading="lazy" />
                 <div>
-                  <span class="yomogan-demo">{{ event.isDemo ? 'EVENTO DEMO' : 'CATÁLOGO' }}</span>
                   <h3>{{ event.title }}</h3>
                   <p>{{ event.venueName }} · {{ event.municipality }}</p>
                   <p>{{ when(event.startsAt) }} · hora peninsular</p>
@@ -125,7 +117,7 @@
               </a>
             }
             @if (message.reply?.events?.length) {
-              <p class="yomogan-disclaimer">{{ message.reply!.disclaimer }}</p>
+              @if (message.reply!.events.length) { <p class="yomogan-disclaimer">Consulta la disponibilidad en la ficha del evento.</p> }
             }
           </article>
         }

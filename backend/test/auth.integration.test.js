@@ -28,6 +28,11 @@ test('auth rotates refresh tokens and blocks cross-account writes', { skip: !env
     userId = registered.body.data.user.id;
     assert.equal(registered.body.data.user.email, email);
     assert.ok(!JSON.stringify(registered.body).includes('passwordHash'));
+    const saved = await getPool().query('SELECT id, role, password_hash FROM users WHERE email=$1', [email]);
+    assert.equal(saved.rowCount, 1);
+    assert.equal(saved.rows[0].id, userId);
+    assert.equal(saved.rows[0].role, 'USER');
+    assert.match(saved.rows[0].password_hash, /^scrypt:/);
     const firstToken = registered.accessToken;
     assert.equal((await call('/api/auth/me', { token: firstToken })).body.data.id, userId);
     assert.equal((await call('/api/events', { method: 'POST', token: firstToken, body: {} })).status, 403);
@@ -42,6 +47,7 @@ test('auth rotates refresh tokens and blocks cross-account writes', { skip: !env
     assert.equal((await call('/api/auth/me', { token: firstToken })).status, 401);
     const login = await call('/api/auth/login', { method: 'POST', body: { email, password: 'test-password-123' } });
     assert.equal(login.status, 200);
+    assert.equal(login.body.data.user.id, userId);
     assert.equal((await call('/api/auth/logout', { method: 'POST', cookie: login.cookie })).status, 204);
     assert.equal((await call('/api/auth/me', { token: login.accessToken })).status, 401);
     assert.equal((await call('/api/auth/refresh', { method: 'POST', cookie: login.cookie })).status, 401);

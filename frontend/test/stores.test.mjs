@@ -578,3 +578,42 @@ test('Shop HttpClient cancela realmente y serializa los filtros del catálogo', 
     http.verify();
   } finally { injector.destroy(); }
 });
+
+test('cart previews totals immediately and reuses the operation key after a lost response', async () => {
+  const response = quantity => ({ data: { id: 'cart', totalCents: 1400 * quantity,
+    items: [{ id: 'ticket', quantity, unitPriceCents: 1400, purchasable: true }] } });
+  const pending = deferred();
+  const calls = [];
+  const api = { getCart: async () => response(1), updateItem(...args) {
+    calls.push(args);
+    return calls.length === 1 ? pending.promise : Promise.resolve(response(2));
+  } };
+  const injector = createEnvironmentInjector([{ provide: CartApiService, useValue: api }, CartStore]);
+  try {
+    const store = injector.get(CartStore);
+    await store.load();
+    const request = store.updateItem('ticket', 2);
+    assert.equal(store.cart().totalCents, 2800);
+    pending.reject(new HttpErrorResponse({ status: 0 }));
+    assert.equal(await request, false);
+    assert.equal(store.cart().totalCents, 1400);
+    assert.equal(await store.updateItem('ticket', 2), true);
+    assert.deepEqual(calls[0], calls[1]);
+    assert.equal(calls[1][2], 1);
+    assert.match(calls[1][3], /^[0-9a-f-]{36}$/);
+    assert.equal(store.cart().totalCents, 2800);
+  } finally { injector.destroy(); }
+});
+
+test('a rejected login shows the credentials error only in the form', async () => {
+  const api = { login: async () => { throw new HttpErrorResponse({
+    status: 401, error: { error: { code: 'INVALID_CREDENTIALS' } }
+  }); } };
+  const injector = createEnvironmentInjector([{ provide: AuthApiService, useValue: api }, AuthStore]);
+  try {
+    const auth = injector.get(AuthStore);
+    assert.equal(await auth.login('login@example.test', 'invalid'), false);
+    assert.equal(auth.formError(), 'El correo o la contraseña son incorrectos.');
+    assert.equal(auth.error(), null);
+  } finally { injector.destroy(); }
+});

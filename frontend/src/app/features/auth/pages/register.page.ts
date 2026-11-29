@@ -13,7 +13,7 @@ import { AuthStore } from '../store/auth.store';
         <h1>Crear cuenta<span>.</span></h1>
         <p>Guarda tus planes y lleva todas tus entradas contigo.</p>
         <app-auth-form [register]="true" [loading]="auth.loading()"
-          [error]="auth.error()" (submitted)="submit($event)" />
+          [error]="auth.formError()" (submitted)="submit($event)" />
         <p>¿Ya tienes cuenta? <a routerLink="/auth/login">Inicia sesión</a></p>
       </div>
     </main>
@@ -22,6 +22,7 @@ import { AuthStore } from '../store/auth.store';
 export class RegisterPage {
   readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
+  ngOnInit() { this.auth.clearFormError(); }
   async submit({ email, password, displayName }: { email: string; password: string; displayName: string }) {
     if (await this.auth.register(email, password, displayName))
       await this.router.navigateByUrl('/account');

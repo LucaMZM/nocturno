@@ -54,3 +54,27 @@ El seed no atribuye precios, aforos, códigos de vestimenta ni promotores a esto
 ## Geolocalización
 
 `Cerca de mí` solicita permiso solo tras el clic y no guarda coordenadas del usuario en PostgreSQL. Fuera de `localhost`, el navegador necesita **HTTPS** para ofrecer `navigator.geolocation`. Si el permiso se deniega, el navegador no lo soporta o expira la solicitud, queda disponible la selección manual de ciudad.
+
+## Fotografías de ambiente
+
+Cuando falta la foto del evento o del local, NOCTURNO muestra una fotografía ilustrativa por tipo de sesión. Créditos y condiciones de uso en la [licencia de Pexels](https://www.pexels.com/license/).
+
+- [Fotografía 12265693](https://www.pexels.com/photo/12265693/)
+- [Fotografía 1416969](https://www.pexels.com/photo/1416969/)
+- [Fotografía 14658729](https://www.pexels.com/photo/14658729/)
+- [Fotografía 14925306](https://www.pexels.com/photo/14925306/)
+- [Fotografía 15583331](https://www.pexels.com/photo/15583331/)
+- [Fotografía 15615075](https://www.pexels.com/photo/15615075/)
+- [Fotografía 167587](https://www.pexels.com/photo/167587/)
+- [Fotografía 17570361](https://www.pexels.com/photo/17570361/)
+- [Fotografía 19181702](https://www.pexels.com/photo/19181702/)
+- [Fotografía 19651771](https://www.pexels.com/photo/19651771/)
+- [Fotografía 27383326](https://www.pexels.com/photo/27383326/)
+- [Fotografía 30592863](https://www.pexels.com/photo/30592863/)
+- [Fotografía 30592885](https://www.pexels.com/photo/30592885/)
+- [Fotografía 32163386](https://www.pexels.com/photo/32163386/)
+- [Fotografía 34612349](https://www.pexels.com/photo/34612349/)
+- [Fotografía 7715500](https://www.pexels.com/photo/7715500/)
+- [Fotografía 7715625](https://www.pexels.com/photo/7715625/)
+- [Fotografía 8786740](https://www.pexels.com/photo/8786740/)
+- [Fotografía 9002798](https://www.pexels.com/photo/9002798/)

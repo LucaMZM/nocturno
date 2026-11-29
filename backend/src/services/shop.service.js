@@ -5,8 +5,14 @@ export const shopService = {
   categories: () => shopRepository.categories(),
   hosts: () => shopRepository.hosts(),
   locations: () => shopRepository.locations(),
-  events: (filters) => shopRepository.findEvents(filters),
-  detail: (slug) => eventService.getEventBySlug(slug),
+  async events(filters) {
+    const [list, mostVisited] = await Promise.all([shopRepository.findEvents(filters), shopRepository.mostVisited(filters)]);
+    return { ...list, mostVisited };
+  },
+  async detail(slug) {
+    const event = await eventService.getEventBySlug(slug);
+    return { ...event, similar: await shopRepository.similar(event) };
+  },
   async variants(slug) {
     const event = await eventService.getEventBySlug(slug);
     const variants = await shopRepository.variants(event.id);

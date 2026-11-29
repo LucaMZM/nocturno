@@ -1,3 +1,4 @@
+import { QuantityMotion } from './quantity-motion';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { TicketType } from '../../core/models/domain.model';
 import { euro } from '../utils/format';
@@ -5,6 +6,7 @@ import { ticketQuantityLimit, ticketSubtotalCents } from '../utils/ticketing';
 
 @Component({
   selector: 'app-ticket-type-card',
+  imports: [QuantityMotion],
   template: `
     <article class="ticket-card" [class.ticket-unavailable]="unavailable()">
       <div class="ticket-copy">
@@ -19,15 +21,18 @@ import { ticketQuantityLimit, ticketSubtotalCents } from '../utils/ticketing';
           <span>Cantidad</span>
           <div class="quantity-stepper">
             <button type="button" aria-label="Quitar una entrada" [disabled]="unavailable() || pending() || selectedQuantity() <= 1" (click)="adjust(-1)">−</button>
-            <output aria-live="polite">{{ selectedQuantity() }}</output>
+            <output aria-live="polite"><span><app-rolling-value [value]="selectedQuantity()" /></span></output>
             <button type="button" aria-label="Añadir una entrada" [disabled]="unavailable() || pending() || selectedQuantity() >= limit()" (click)="adjust(1)">+</button>
           </div>
         </div>
         @if (!unavailable()) {
-          <p class="ticket-price-equation">{{ price(ticket().price) }} × {{ selectedQuantity() }} <strong>{{ price(subtotalCents() / 100) }}</strong></p>
+          <p class="ticket-price-equation">{{ price(ticket().price) }} × {{ selectedQuantity() }} <strong><app-rolling-value [value]="subtotalCents()" [money]="true" /></strong></p>
         }
         <button type="button" [disabled]="unavailable() || pending()" (click)="add.emit({ ticketTypeId: ticket().id, quantity: selectedQuantity() })">
-          {{ pending() ? 'Añadiendo…' : 'Añadir ' + selectedQuantity() + (selectedQuantity() === 1 ? ' entrada' : ' entradas') + ' · ' + price(subtotalCents() / 100) }}
+          @if (pending()) { Añadiendo… } @else {
+            Añadir <app-rolling-value [value]="selectedQuantity()" /> {{ selectedQuantity() === 1 ? 'entrada' : 'entradas' }} ·
+            <app-rolling-value [value]="subtotalCents()" [money]="true" />
+          }
         </button>
       </div>
     </article>

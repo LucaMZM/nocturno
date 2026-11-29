@@ -7,7 +7,7 @@ import { dashboardService } from '../src/services/dashboard.service.js';
 import { dashboardListQuery } from '../src/validators/dashboard.validator.js';
 import { eventViewsService } from '../src/services/event-views.service.js';
 
-test('panel: filtros SQL, ventas, visitas consentidas y ámbito PROMOTER', {skip:!env.DATABASE_URL}, async()=>{
+test('panel: filtros SQL, ventas, visitas repetidas y ámbito PROMOTER', {skip:!env.DATABASE_URL}, async()=>{
  const db=getPool(), venue=randomUUID(), promoter=randomUUID(), other=randomUUID(), a=randomUUID(), b=randomUUID();
  const slug='panel-'+a;
  try{
@@ -22,10 +22,10 @@ test('panel: filtros SQL, ventas, visitas consentidas y ámbito PROMOTER', {skip
   assert.equal((await dashboardService.listEvents({role:'PROMOTER',promoterId:other},q({}))).total,0);
   assert.equal(dashboardListQuery.safeParse({sort:'e.id;DROP TABLE events'}).success,false);
   assert.equal(await eventViewsService.record(slug,{ip:'fixture-a',agent:'Mozilla/5.0'}),true);
-  assert.equal(await eventViewsService.record(slug,{ip:'fixture-a',agent:'Mozilla/5.0'}),false);
+  assert.equal(await eventViewsService.record(slug,{ip:'fixture-a',agent:'Mozilla/5.0'}),true);
   assert.equal(await eventViewsService.record(slug,{ip:'fixture-b',agent:'Crawler bot'}),false);
   assert.equal(await eventViewsService.record(slug,{ip:'fixture-c',agent:'Mozilla/5.0',purpose:'prefetch'}),false);
-  assert.equal((await eventViewsService.ranking(actor,7))[0].views,1);
+  assert.equal((await eventViewsService.ranking(actor,7))[0].views,2);
   assert.deepEqual(await eventViewsService.ranking({role:'PROMOTER',promoterId:other},30),[]);
   assert.equal((await dashboardService.listEvents(admin,q({sort:'views'}))).rows[0].id,a);
  }finally{

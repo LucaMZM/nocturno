@@ -66,7 +66,7 @@ import { statusLabel, statusTone } from '../../../shared/utils/status-presentati
     }
 
     <section class="editor-panel"><h2>Eventos más visitados</h2>
-      <p class="muted">Visitas voluntarias agregadas; no equivalen a personas únicas ni a ventas.</p>
+      <p class="muted">Aperturas de fichas. Una persona puede visitar el mismo evento varias veces.</p>
       <button class="button-outline" (click)="dashboard.loadMostVisited(7)">Últimos 7 días</button>
       <button class="button-outline" (click)="dashboard.loadMostVisited(30)">Últimos 30 días</button>
       @if (dashboard.visitsError()) { <p role="alert">{{ dashboard.visitsError() }}</p> }

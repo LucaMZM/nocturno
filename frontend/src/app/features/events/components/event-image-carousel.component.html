@@ -2,9 +2,7 @@
   <div class="detail-poster">
     @if (currentImage(); as image) {
       @if (brokenUrls().has(image.url)) {
-        <div class="detail-poster-art" role="img" [attr.aria-label]="'Imagen no disponible de ' + event().title">
-          <span>NOCTURNO. / IMAGEN NO DISPONIBLE</span><strong>{{ event().title }}</strong><span>Prueba otra imagen de la galería.</span>
-        </div>
+        <img [src]="fallbackPhoto().url" alt="Fotografía de ambiente" />
       } @else {
         @if (!imageLoaded()) { <div class="carousel-loading shimmer" role="status" aria-label="Cargando imagen"></div> }
         <img [src]="image.url" [alt]="image.altText || 'Imagen de ' + event().title" [class.carousel-image-loading]="!imageLoaded()"
@@ -23,7 +21,7 @@
     }
   </div>
   @if (currentImage(); as image) {
-    @if (image.sourceUrl; as sourceUrl) {
+    @if ((brokenUrls().has(image.url) ? fallbackPhoto().sourceUrl : image.sourceUrl); as sourceUrl) {
       <p class="image-credit">Crédito de imagen ·
         <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">Fuente ↗</a>
       </p>
@@ -35,7 +33,7 @@
         <button type="button" [class.active]="selectedIndex() === i" [attr.aria-label]="'Mostrar imagen ' + (i + 1)" [attr.aria-pressed]="selectedIndex() === i" (click)="select(i)">
           @if (!brokenUrls().has(image.url)) {
             <img [src]="image.url" [alt]="image.altText || ''" loading="lazy" (error)="onImageError(image.url)" />
-          } @else { <span aria-hidden="true">NOCTURNO.</span> }
+          } @else { <img [src]="fallbackPhoto().url" alt="" loading="lazy" /> }
         </button>
       }
     </div>

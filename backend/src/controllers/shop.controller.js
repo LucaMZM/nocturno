@@ -11,7 +11,7 @@ export const shopController = {
   events: asyncHandler(async (req, res) => {
     const filters = req.validated.query;
     const result = await shopService.events(filters);
-    res.json({ data: result.events, pagination: pagination(filters.page, filters.limit, result.total) });
+    res.json({ data: result.events, mostVisited: result.mostVisited, pagination: pagination(filters.page, filters.limit, result.total) });
   }),
   detail: asyncHandler(async (req, res) =>
     res.json({ data: await shopService.detail(req.validated.params.slug) })),
