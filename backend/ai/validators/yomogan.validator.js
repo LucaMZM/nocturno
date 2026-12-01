@@ -94,3 +94,8 @@ function recommendationReply(idSchema, minimum) {
 }
 export const replySchema = recommendationReply(z.uuid(), 0);
 export const replyForCatalog = ids => recommendationReply(z.enum(ids), 1);
+
+export const conversationSchema = z.object({
+  intent: z.enum(['conversation', 'catalog']),
+  message: z.string().trim().max(1100),
+}).strict().refine(turn => turn.intent === 'catalog' || turn.message.length > 0);

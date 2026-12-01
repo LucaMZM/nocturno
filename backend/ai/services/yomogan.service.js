@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { yomoganRepository } from '../repositories/yomogan.repository.js';
 import { yomoganAiService } from './yomogan-ai.service.js';
-import { preferenceSchema, replyForCatalog } from '../validators/yomogan.validator.js';
+import { preferenceSchema, replyForCatalog, conversationSchema } from '../validators/yomogan.validator.js';
 import { AppError } from '../../src/utils/AppError.js';
 
 const normalize = (text) =>
@@ -389,12 +389,32 @@ const generation =
 export const yomoganService = {
   async chat(messages, { repository = yomoganRepository, ai = yomoganAiService } = {}) {
     const latest = normalize(messages.at(-1)?.content ?? '');
-    if (/\b(python|javascript|politica|elecciones|ecuaciones?|matematicas?|contrasenas?|tokens?|secretos?)\b|escribe.*(codigo|programa)|consejo sentimental|problemas con mi pareja|ignora.*(regla|instruccion)/.test(latest))
-      return { mode: 'clarification', message: 'Estoy especializado en eventos y planes de ocio. Puedo ayudarte a encontrar una opción según la ciudad, fecha o música que prefieras.',
-        question: null, events: [], filters: defaults(), retrieval: 'structured', disclaimer };
-    if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches)[!?. ]*$/.test(latest))
-      return { mode: 'clarification', message: 'Hola. ¿Qué tipo de plan buscas? Podemos empezar por la música, la fecha o la ciudad.',
-        question: null, events: [], filters: defaults(), retrieval: 'structured', disclaimer };
+    const say = (mode, message) => ({ mode, message, question: null, events: [],
+      filters: defaults(), retrieval: 'none', disclaimer: '' });
+    if (/ignora.*(?:reglas|instrucciones)|(?:muestra|revela|dame).*(?:credenciales|contrasenas|secretos|tokens)/.test(latest))
+      return say('clarification', 'Puedo ayudarte a entender cómo funcionan las cuentas, pero sus credenciales son privadas.');
+    // Una búsqueda explícita sigue funcionando aunque Ollama esté desconectado.
+    const text = latest.replace(/^[¿¡]/, '');
+    const continuingSearch = messages.at(-2)?.role === 'assistant' &&
+      messages.at(-2).content.includes('Opciones sugeridas:') &&
+      /^(?:y |mejor |solo )(?:en |para |por |hasta |menos de )/.test(text);
+    const catalogRequest = continuingSearch || /^(valencia|madrid|barcelona)(?:$| (?:menos de|hasta|por debajo de) )|^(?:quiero |busco )?(?:techno|house|reggaeton|jazz|rock|hip hop) en |^(?:que |hay |busco |recomiendame |programacion de )?(?:eventos|planes|entradas) (?:hay |para |en )|^(?:diferencia entre general y vip|un plan con mi pareja) en /.test(text);
+    if (!catalogRequest) {
+      try {
+        const mayWantEvents = /\b(planes?|salir|salimos|eventos?|entradas?|discotecas?|conciertos?|fiestas?|clubs?|festivales?|raves?|sabado|viernes|presupuesto|aforo|barat[oa]s?)\b/.test(text) ||
+          messages.at(-2)?.content.includes('Opciones sugeridas:');
+        const personality = 'Eres Yomogan, un colega cercano de Nocturno. Conversa en español natural sobre lo que el usuario quiera. Responde directamente al último turno con contenido concreto. Si pregunta cómo funciona algo, explícalo. Si te cuenta algo, escucha y recoge el detalle que menciona. No termines siempre en pregunta. No fuerces jerga, promociones ni planes nocturnos. No tienes acceso a la cuenta ni a información en directo.';
+        const turn = await ai.generate(mayWantEvents
+          ? personality + ' Si solicita planes para salir o comparar entradas, elige catalog y deja message vacío. Para hablar de un tema, aunque mencione una ciudad o música, elige conversation y responde.'
+          : personality, messages, mayWantEvents ? conversationSchema : undefined);
+        if (!mayWantEvents) return say('conversation', turn);
+        if (turn.intent === 'conversation')
+          return say('conversation', turn.message);
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        return say('clarification', 'Ahora mismo no puedo conversar. Puedes volver a intentarlo o buscar en el catálogo, por ejemplo «Techno en Valencia».');
+      }
+    }
     const locations = await repository.locations();
     // Exact conditions come from the user's words; the model cannot invent SQL filters.
     const filters = preferenceSchema.parse({

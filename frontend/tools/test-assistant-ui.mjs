@@ -26,7 +26,7 @@ try {
     await page.goto('/');
     await page.getByRole('button', { name: 'Solo esta visita', exact: true }).click();
     await page.getByRole('button', { name: 'Hablar con Yomogan' }).click();
-    await page.getByLabel('Cuéntame tu plan').fill('Techno en Valencia por menos de 20 euros');
+    await page.getByLabel('Tu mensaje').fill('Techno en Valencia por menos de 20 euros');
     const response = page.waitForResponse(
       (res) => res.url().endsWith('/api/yomogan/chat') && res.request().method() === 'POST',
       { timeout: 240000 },
@@ -141,7 +141,7 @@ try {
     await page.getByRole('button', { name: 'Hablar con Yomogan' }).click();
     const chat = page.getByRole('dialog', { name: 'Yomogan.' });
     await chat.waitFor();
-    await page.getByLabel('Cuéntame tu plan').fill('Techno en Valencia menos de 20 euros');
+    await page.getByLabel('Tu mensaje').fill('Techno en Valencia menos de 20 euros');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await page
       .getByText('Búsqueda · sin respuesta IA', { exact: true })
@@ -179,7 +179,7 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await page.getByLabel('Cuéntame tu plan').fill('¿Y en Madrid?');
+    await page.getByLabel('Tu mensaje').fill('¿Y en Madrid?');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await page.waitForFunction(
       () => document.querySelectorAll('.yomogan-message:not(.is-user)').length === 2,
@@ -193,7 +193,7 @@ try {
     await page.locator('.yomogan-message').first().waitFor({ state: 'detached' });
     assert.equal(await page.locator('.yomogan-message').count(), 0);
     await page.route('**/api/yomogan/chat', (route) => route.abort());
-    await page.getByLabel('Cuéntame tu plan').fill('Valencia');
+    await page.getByLabel('Tu mensaje').fill('Valencia');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await chat.getByRole('alert').waitFor();
     await page.unroute('**/api/yomogan/chat');
@@ -202,7 +202,7 @@ try {
       .getByText('Búsqueda · sin respuesta IA', { exact: true })
       .waitFor({ timeout: 30000 });
     await page.getByRole('button', { name: 'Nueva conversación' }).click();
-    await page.getByLabel('Cuéntame tu plan').fill('Valencia menos de 0 euros');
+    await page.getByLabel('Tu mensaje').fill('Valencia menos de 0 euros');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await page.getByText(/No hay coincidencias/).waitFor();
     assert.equal(await page.locator('.yomogan-event').count(), 0);

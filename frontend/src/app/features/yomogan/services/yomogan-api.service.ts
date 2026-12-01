@@ -20,12 +20,12 @@ export interface YomoganEvent {
   href: string;
 }
 export interface YomoganReply {
-  mode: 'assistant' | 'search' | 'clarification';
+  mode: 'conversation' | 'assistant' | 'search' | 'clarification';
   message: string;
   question: string | null;
   events: YomoganEvent[];
   disclaimer: string;
-  retrieval: 'hybrid' | 'structured';
+  retrieval: 'none' | 'hybrid' | 'structured';
 }
 export interface YomoganMessage {
   role: 'user' | 'assistant';

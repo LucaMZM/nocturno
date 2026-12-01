@@ -294,7 +294,7 @@ swaggerSpec.paths['/api/yomogan/chat']={post:{
           content:{type:'string',minLength:1,maxLength:1200}}}}
     }
   }}}},
-  responses:{'200':{description:'Mode (assistant/search/clarification), message, question, verified event references, applied filters, retrieval method and DEMO disclaimer'},
+  responses:{'200':{description:'Mode (conversation/assistant/search/clarification), message, question, verified event references, applied filters, retrieval method and DEMO disclaimer'},
     '400':{description:'Invalid conversation'},'429':{description:'Usage limit; Retry-After header'},'503':{description:'Catalogue unavailable'}}
 }};
 

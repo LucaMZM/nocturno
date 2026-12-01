@@ -20,6 +20,8 @@ No se copiaron código, textos legales, logotipos ni assets de Fourvenues.
 Layout App → componente visual con inputs/outputs → YomoganStore → YomoganApiService
 → POST /api/yomogan/chat → controller → service RAG → repository → PostgreSQL.
 
+Yomogan puede conversar sobre temas cotidianos y responder preguntas de seguimiento con Ollama. Las respuestas de charla no incluyen tarjetas de eventos. Cuando se buscan planes, las entradas, los precios y la disponibilidad proceden del catálogo.
+
 El historial se mantiene solo en memoria durante la conversación. «Nueva conversación»
 lo borra y descarta respuestas antiguas pendientes. El componente gestiona presentación,
 controles, foco y scroll; el Store gestiona peticiones, errores y respuestas.
