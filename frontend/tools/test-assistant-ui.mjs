@@ -12,6 +12,17 @@ try {
       locale: 'es-ES',
     });
     const page = await context.newPage();
+    // Capture the same response Angular consumes. Chromium can discard the
+    // DevTools copy of the body during slow CPU inference.
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const response = await fetch(...args);
+        if (new URL(response.url).pathname === '/api/yomogan/chat')
+          window.yomoganReply = response.clone().json();
+        return response;
+      };
+    });
     await page.goto('/');
     await page.getByRole('button', { name: 'Solo esta visita', exact: true }).click();
     await page.getByRole('button', { name: 'Hablar con Yomogan' }).click();
@@ -21,7 +32,9 @@ try {
       { timeout: 240000 },
     );
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
-    const { data } = await (await response).json();
+    assert.equal((await response).status(), 200);
+    await page.waitForFunction(() => !!window.yomoganReply);
+    const { data } = await page.evaluate(() => window.yomoganReply);
     assert.equal(data.mode, 'assistant');
     assert.equal(data.retrieval, 'hybrid');
     await page.getByText('IA · contexto del catálogo', { exact: true }).waitFor();

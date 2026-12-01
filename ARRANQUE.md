@@ -21,3 +21,5 @@ Cada arranque guarda sus registros en un directorio privado bajo `.nocturno-loca
 En macOS, si el proyecto está en un Escritorio sincronizado con iCloud, selecciona **Mantener descargado** en Finder para la carpeta del proyecto. Node y Angular leen miles de archivos de dependencias antes de escuchar por HTTP. Una copia fuera de iCloud también evita esa espera.
 
 En macOS el lanzador detecta los archivos de arranque que iCloud ha dejado solo en la nube y muestra el progreso mientras los lee. El tiempo de espera de Core empieza después. El estado de Angular se comprueba cargando su página de inicio y el de Gateway consultando la configuración pública.
+
+Si Stripe pierde la conexión por DNS, el supervisor vuelve a intentar conectar el listener de pruebas con pausas de 2 a 60 segundos. Consulta el estado con `./nocturno.sh status`. Cuando indique «escuchando webhooks de prueba» ya puedes probar pagos. El resto de la web sigue disponible durante la reconexión.

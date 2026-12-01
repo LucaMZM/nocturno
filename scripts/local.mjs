@@ -28,6 +28,9 @@ const messages = [];
 const stopping = new AbortController();
 let phase = 'Arrancando';
 let step = '';
+let stripeStatus = '';
+let stripeAttempts = 0;
+const transientNetwork = /no such host|temporary failure|timed? ?out|timeout|connection (?:reset|refused)|network is unreachable|unexpected eof|ENOTFOUND|EAI_AGAIN/i;
 function progress(message) {
   step = message;
   console.log(message);
@@ -64,7 +67,7 @@ function start(name, exe, args, cwd, env, redactOutput = false) {
   child.on('message', ({ pid }) => { child.servicePid = pid; });
   child.on('error', error => notify(name + ': ' + error.message));
   child.on('exit', (code, signal) => {
-    if (phase !== 'Deteniendo') notify(name + ': detenido (' + (signal ?? code) + '). ' + tail(name));
+    if (name !== 'stripe' && phase !== 'Deteniendo') notify(name + ': detenido (' + (signal ?? code) + '). ' + tail(name));
   });
   return child;
 }
@@ -140,7 +143,7 @@ function installed(cmd) {
     return false;
   }
 }
-async function prepareStripe(core) {
+async function prepareStripe(core, initial = true) {
   if (
     installed('stripe') &&
     core.STRIPE_SECRET_KEY?.startsWith('sk_test_') &&
@@ -163,19 +166,52 @@ async function prepareStripe(core) {
       });
       const secret = stdout.trim();
       if (/^whsec_[a-zA-Z0-9]+$/.test(secret)) {
-        if (process.env.NOCTURNO_STRIPE_CLI === '1' && core.NODE_ENV !== 'production')
+        if (initial && process.env.NOCTURNO_STRIPE_CLI === '1' && core.NODE_ENV !== 'production')
           core.STRIPE_WEBHOOK_SECRET = secret;
         if (secret === core.STRIPE_WEBHOOK_SECRET) return {args, env};
       }
       notify(
           'Stripe desactivado. Comprueba stripe listen --print-secret en tu Sandbox, actualiza STRIPE_WEBHOOK_SECRET en backend/.env y ejecuta npm run restart.',
         );
-    } catch {
-      notify(
-        'Stripe opcional no disponible. Revisa la CLI y las claves Sandbox.',
-      );
+    } catch (error) {
+      if (stopping.signal.aborted) return;
+      if (transientNetwork.test(error.stderr ?? '') || error.killed || error.code === 'ETIMEDOUT')
+        return { retry: true };
+      notify('Stripe opcional desactivado. Revisa la CLI y las claves Sandbox.');
     }
   } else notify('Stripe opcional desactivado.');
+}
+
+async function superviseStripe(core, listener) {
+  while (listener && !stopping.signal.aborted) {
+    if (!listener.retry) {
+      stripeStatus = 'conectando';
+      const child = start('stripe', 'stripe', listener.args, '.', listener.env, true);
+      let networkFailure = false;
+      for (const stream of [child.stdout, child.stderr]) {
+        createInterface({ input: stream }).on('line', line => {
+          if (line.includes('Ready!')) {
+            stripeStatus = 'escuchando webhooks de prueba';
+            stripeAttempts = 0;
+            networkFailure = false;
+          } else if (transientNetwork.test(line)) networkFailure = true;
+        });
+      }
+      await new Promise(resolve => child.once('close', resolve));
+      if (stopping.signal.aborted) return;
+      if (!networkFailure) {
+        stripeStatus = 'detenido. Consulta ./nocturno.sh logs';
+        return;
+      }
+    }
+    const seconds = Math.min(60, 2 ** Math.min(++stripeAttempts, 6));
+    stripeStatus = 'sin conexión con Stripe; reintento en ' + seconds + ' s';
+    console.log(stripeStatus);
+    try { await sleep(seconds * 1000, undefined, {signal: stopping.signal}); }
+    catch { return; }
+    listener = await prepareStripe(core, false);
+    if (!listener) stripeStatus = 'desactivado; revisa la configuración del Sandbox';
+  }
 }
 async function services() {
   if (
@@ -267,7 +303,9 @@ async function services() {
       notify('Ollama opcional: ' + error.message);
     }
   } else notify('Ollama ausente. Yomogan dispone de búsqueda.');
-  if (listener) start('stripe', 'stripe', listener.args, '.', listener.env, true);
+  if (listener) void superviseStripe(core, listener).catch(error => {
+    if (!stopping.signal.aborted) stripeStatus = 'detenido: ' + redact(error.message);
+  });
   if (phase === 'Deteniendo') throw Error('Arranque cancelado.');
   phase = 'Disponible';
 }
@@ -277,8 +315,10 @@ async function report() {
     const error = !active(child) ? 'detenido' :
       phase === 'Disponible' && endpoints.has(name) && await probe(endpoints.get(name));
     if (error && ['core', 'ai', 'gateway', 'angular'].includes(name)) degraded = true;
+    if (name === 'stripe') return 'stripe: ' + stripeStatus;
     return name + (error ? ': ' + error : ' PID ' + (child.servicePid ?? child.pid));
   }));
+  if (stripeStatus && !children.has('stripe')) lines.push('stripe: ' + stripeStatus);
   if (endpoints.has('ollama-externo')) {
     const error = await probe(endpoints.get('ollama-externo'));
     lines.push(error ? 'Ollama externo: ' + error : 'Ollama externo disponible.');
