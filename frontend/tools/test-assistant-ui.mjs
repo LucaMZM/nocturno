@@ -35,7 +35,7 @@ try {
     assert.equal((await response).status(), 200);
     await page.waitForFunction(() => !!window.yomoganReply);
     const { data } = await page.evaluate(() => window.yomoganReply);
-    assert.equal(data.mode, 'assistant');
+    assert.equal(data.mode, 'assistant', data.message);
     assert.equal(data.retrieval, 'hybrid');
     await page.getByText('IA · contexto del catálogo', { exact: true }).waitFor();
     assert.ok(data.events.length >= 1 && data.events.length <= 3);

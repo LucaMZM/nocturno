@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { yomoganRepository } from '../repositories/yomogan.repository.js';
 import { yomoganAiService } from './yomogan-ai.service.js';
-import { preferenceSchema, replySchema } from '../validators/yomogan.validator.js';
+import { preferenceSchema, replyForCatalog } from '../validators/yomogan.validator.js';
 import { AppError } from '../../src/utils/AppError.js';
 
 const normalize = (text) =>
@@ -468,7 +468,7 @@ export const yomoganService = {
             description: (e.description ?? '').slice(0, 600),
           })),
         },
-        replySchema,
+        replyForCatalog(context.map(event => event.id)),
       );
     } catch (error) {
       if (!(error instanceof AppError)) throw error;
