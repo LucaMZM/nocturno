@@ -300,7 +300,8 @@ async function services() {
     try {
       await ready('ollama', 'http://127.0.0.1:11434/api/tags');
     } catch (error) {
-      notify('Ollama opcional: ' + error.message);
+      // El estado consulta /api/tags de nuevo: un arranque lento puede recuperarse.
+      console.warn('Ollama opcional: ' + redact(error.message));
     }
   } else notify('Ollama ausente. Yomogan dispone de búsqueda.');
   if (listener) void superviseStripe(core, listener).catch(error => {
