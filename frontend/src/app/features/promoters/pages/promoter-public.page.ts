@@ -3,7 +3,6 @@ import { Router, RouterLink } from '@angular/router';
 import { EventGridComponent } from '../../events/components/event-grid';
 import { FavoritesStore } from '../../favorites/store/favorites.store';
 import { PromotersStore } from '../store/promoters.store';
-import type { Event } from '../../../core/models/domain.model';
 import { ErrorStateComponent } from '../../../shared/components/states';
 
 @Component({
@@ -19,7 +18,7 @@ import { ErrorStateComponent } from '../../../shared/components/states';
         <header class="public-profile-hero">
           <div><p class="eyebrow">NOCTURNO. / ORGANIZA</p><h1>{{ profile.promoter.name }}</h1>
             <p class="public-profile-lead">{{ (profile.promoter.description === 'Colectivo cultural ficticio de la demo Nocturno.' ? null : profile.promoter.description) || 'Descubre las próximas fechas de este organizador.' }}</p>
-            @if (hasDemoEvents(profile.upcomingEvents)) { <p class="muted">Propuestas ficticias e independientes de Nocturno, sin afiliación con los locales citados.</p> }
+
             @if (profile.promoter.websiteUrl) { <a [href]="profile.promoter.websiteUrl" target="_blank" rel="noopener noreferrer">Web oficial ↗</a> }
           </div>
           <div class="public-profile-art" aria-hidden="true">{{ profile.promoter.name.slice(0, 1) }}</div>
@@ -57,5 +56,4 @@ export class PromoterPublicPage {
   usualVenues(events: { venueName?: string }[]) {
     return [...new Set(events.map((event) => event.venueName).filter((name): name is string => !!name))];
   }
-  hasDemoEvents(events: Event[]) { return events.some((event) => event.isDemo); }
 }

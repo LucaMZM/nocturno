@@ -17,68 +17,79 @@ function validateSelection(ticket, quantity) {
     throw new AppError(409, 'OUT_OF_STOCK', 'Not enough tickets remain');
 }
 
-async function changeQuantity(userId, ticketTypeId, quantity, increment) {
+async function mutate(userId, key, intent, apply) {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');
     const cartId = await cartRepository.ensureCart(userId, client);
     await cartRepository.lockCart(client, cartId);
-    const ticket = await cartRepository.getTicketForCart(client, ticketTypeId);
-    const current = await cartRepository.getItemByTicketType(client, cartId, ticketTypeId);
-    if (!increment && !current)
-      throw new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found');
-    const nextQuantity = increment ? (current?.quantity ?? 0) + quantity : quantity;
-    if (nextQuantity > 10) throw new AppError(409, 'TICKET_LIMIT', 'Maximum 10 tickets per type');
-    validateSelection(ticket, nextQuantity);
-    await cartRepository.setQuantity(client, cartId, ticketTypeId, nextQuantity);
+    const claim = key ? await cartRepository.claimOperation(client, cartId, key, intent) : 'new';
+    if (claim === 'conflict')
+      throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'Key already used for another cart operation');
+    if (claim === 'new') await apply(client, cartId);
+    const cart = await readCart(cartId, client);
     await client.query('COMMIT');
+    return cart;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
   } finally { client.release(); }
-  return cartService.getCart(userId);
+}
+
+async function saveQuantity(client, cartId, ticketTypeId, quantity) {
+  if (quantity > 10) throw new AppError(409, 'TICKET_LIMIT', 'Maximum 10 tickets per type');
+  const ticket = await cartRepository.getTicketForCart(client, ticketTypeId);
+  validateSelection(ticket, quantity);
+  await cartRepository.setQuantity(client, cartId, ticketTypeId, quantity);
+}
+
+async function readCart(cartId, client) {
+  const items = (await cartRepository.listItems(cartId, client)).map(item => {
+    let unavailableReason = null;
+    try {
+      validateSelection({ active: item.active, event_active: item.eventActive,
+        event_deleted_at: item.eventDeletedAt, event_status: item.eventStatus,
+        event_ends_at: item.eventEndsAt, sales_start: item.salesStart, sales_end: item.salesEnd,
+        max_per_user: item.maxPerUser, quantity: item.available, sold: 0, reserved: 0 }, item.quantity);
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      unavailableReason = error.code;
+    }
+    return { ...item, purchasable: unavailableReason === null, unavailableReason };
+  });
+  return {
+    id: cartId,
+    items,
+    totalCents: items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0)
+  };
 }
 
 export const cartService = {
   async getCart(userId) {
-    const cartId = await cartRepository.ensureCart(userId);
-    const items = (await cartRepository.listItems(cartId)).map(item => {
-      let unavailableReason = null;
-      try {
-        validateSelection({ active: item.active, event_active: item.eventActive,
-          event_deleted_at: item.eventDeletedAt, event_status: item.eventStatus,
-          event_ends_at: item.eventEndsAt, sales_start: item.salesStart, sales_end: item.salesEnd,
-          max_per_user: item.maxPerUser, quantity: item.available, sold: 0, reserved: 0 }, item.quantity);
-      } catch (error) {
-        if (!(error instanceof AppError)) throw error;
-        unavailableReason = error.code;
-      }
-      return { ...item, purchasable: unavailableReason === null, unavailableReason };
+    return readCart(await cartRepository.ensureCart(userId));
+  },
+  addItem(userId, { ticketTypeId, quantity }, key) {
+    return mutate(userId, key, ['add', ticketTypeId, quantity], async (client, cartId) => {
+      const current = await cartRepository.getItemByTicketType(client, cartId, ticketTypeId);
+      await saveQuantity(client, cartId, ticketTypeId, (current?.quantity ?? 0) + quantity);
     });
-    return {
-      id: cartId,
-      items,
-      totalCents: items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0)
-    };
   },
-  async addItem(userId, { ticketTypeId, quantity }) {
-    return changeQuantity(userId, ticketTypeId, quantity, true);
+  updateItem(userId, itemId, quantity, key, expectedQuantity) {
+    return mutate(userId, key, ['set', itemId, quantity, expectedQuantity], async (client, cartId) => {
+      const item = await cartRepository.getItem(client, cartId, itemId);
+      if (!item) throw new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found');
+      if (expectedQuantity !== undefined && item.quantity !== expectedQuantity)
+        throw new AppError(409, 'CART_CHANGED', 'Cart quantity has changed');
+      await saveQuantity(client, cartId, item.ticket_type_id, quantity);
+    });
   },
-  async updateItem(userId, itemId, quantity) {
-    const cartId = await cartRepository.ensureCart(userId);
-    const item = await cartRepository.getItem(getPool(), cartId, itemId);
-    if (!item) throw new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found');
-    return changeQuantity(userId, item.ticket_type_id, quantity, false);
+  removeItem(userId, itemId, key) {
+    return mutate(userId, key, ['remove', itemId], async (client, cartId) => {
+      if (!await cartRepository.removeItem(cartId, itemId, client))
+        throw new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found');
+    });
   },
-  async removeItem(userId, itemId) {
-    const cartId = await cartRepository.ensureCart(userId);
-    if (!await cartRepository.removeItem(cartId, itemId))
-      throw new AppError(404, 'CART_ITEM_NOT_FOUND', 'Cart item not found');
-    return cartService.getCart(userId);
-  },
-  async clear(userId) {
-    const cartId = await cartRepository.ensureCart(userId);
-    await cartRepository.clear(cartId);
-    return cartService.getCart(userId);
+  clear(userId, key) {
+    return mutate(userId, key, ['clear'], (client, cartId) => cartRepository.clear(cartId, client));
   }
 };

@@ -12,17 +12,30 @@ try {
       locale: 'es-ES',
     });
     const page = await context.newPage();
+    // Capture the same response Angular consumes. Chromium can discard the
+    // DevTools copy of the body during slow CPU inference.
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const response = await fetch(...args);
+        if (new URL(response.url).pathname === '/api/yomogan/chat')
+          window.yomoganReply = response.clone().json();
+        return response;
+      };
+    });
     await page.goto('/');
     await page.getByRole('button', { name: 'Solo esta visita', exact: true }).click();
     await page.getByRole('button', { name: 'Hablar con Yomogan' }).click();
-    await page.getByLabel('Cuéntame tu plan').fill('Techno en Valencia por menos de 20 euros');
+    await page.getByLabel('Tu mensaje').fill('Techno en Valencia por menos de 20 euros');
     const response = page.waitForResponse(
       (res) => res.url().endsWith('/api/yomogan/chat') && res.request().method() === 'POST',
       { timeout: 240000 },
     );
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
-    const { data } = await (await response).json();
-    assert.equal(data.mode, 'assistant');
+    assert.equal((await response).status(), 200);
+    await page.waitForFunction(() => !!window.yomoganReply);
+    const { data } = await page.evaluate(() => window.yomoganReply);
+    assert.equal(data.mode, 'assistant', data.message);
     assert.equal(data.retrieval, 'hybrid');
     await page.getByText('IA · contexto del catálogo', { exact: true }).waitFor();
     assert.ok(data.events.length >= 1 && data.events.length <= 3);
@@ -128,7 +141,7 @@ try {
     await page.getByRole('button', { name: 'Hablar con Yomogan' }).click();
     const chat = page.getByRole('dialog', { name: 'Yomogan.' });
     await chat.waitFor();
-    await page.getByLabel('Cuéntame tu plan').fill('Techno en Valencia menos de 20 euros');
+    await page.getByLabel('Tu mensaje').fill('Techno en Valencia menos de 20 euros');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await page
       .getByText('Búsqueda · sin respuesta IA', { exact: true })
@@ -166,7 +179,7 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await page.getByLabel('Cuéntame tu plan').fill('¿Y en Madrid?');
+    await page.getByLabel('Tu mensaje').fill('¿Y en Madrid?');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await page.waitForFunction(
       () => document.querySelectorAll('.yomogan-message:not(.is-user)').length === 2,
@@ -180,7 +193,7 @@ try {
     await page.locator('.yomogan-message').first().waitFor({ state: 'detached' });
     assert.equal(await page.locator('.yomogan-message').count(), 0);
     await page.route('**/api/yomogan/chat', (route) => route.abort());
-    await page.getByLabel('Cuéntame tu plan').fill('Valencia');
+    await page.getByLabel('Tu mensaje').fill('Valencia');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await chat.getByRole('alert').waitFor();
     await page.unroute('**/api/yomogan/chat');
@@ -189,7 +202,7 @@ try {
       .getByText('Búsqueda · sin respuesta IA', { exact: true })
       .waitFor({ timeout: 30000 });
     await page.getByRole('button', { name: 'Nueva conversación' }).click();
-    await page.getByLabel('Cuéntame tu plan').fill('Valencia menos de 0 euros');
+    await page.getByLabel('Tu mensaje').fill('Valencia menos de 0 euros');
     await page.getByRole('button', { name: 'Enviar mensaje a Yomogan' }).click();
     await page.getByText(/No hay coincidencias/).waitFor();
     assert.equal(await page.locator('.yomogan-event').count(), 0);

@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { EventBanner } from '../components/event-banner';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EventsStore } from '../store/events.store';
 import { EventDetailStore } from '../store/event-detail.store';
@@ -16,7 +17,7 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
 
 @Component({
   selector: 'app-event-detail-page',
-  imports: [RouterLink, TicketTypeCardComponent, ErrorStateComponent, EventImageCarouselComponent],
+  imports: [EventBanner, RouterLink, TicketTypeCardComponent, ErrorStateComponent, EventImageCarouselComponent],
   providers: [EventDetailStore],
   template: `
     <div class="page-width detail-page">
@@ -42,9 +43,6 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
             <div class="detail-description">
               <p class="eyebrow">SOBRE EL EVENTO</p>
               <h2>La noche, en detalle.</h2>
-              @if (event.isDemo) {
-                <p class="demo-disclosure">Propuesta independiente de Nocturno. Esta sesión es ficticia y sus entradas no son oficiales; el local no la organiza ni la avala.</p>
-              }
               <p>
                 {{
                   (event.description?.startsWith('Evento ficticio creado por Nocturno para demostrar')
@@ -94,7 +92,10 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
             <section class="tickets-section" id="entradas">
               <p class="eyebrow">ELIGE TU EXPERIENCIA</p>
               <h2>Entradas</h2>
-              @if (eventDetailStore.loading()) {
+              @if (hasEnded(event.endsAt)) {
+                <p class="muted">Este evento ha finalizado y la venta de entradas está cerrada.</p>
+                <a class="button-outline" routerLink="/events" [queryParams]="{ dateFrom: upcomingFrom }">Ver próximos eventos</a>
+              } @else if (eventDetailStore.loading()) {
                 <p class="muted">Cargando entradas…</p>
               } @else if (eventDetailStore.error()) {
                 <p class="inline-alert" role="alert">
@@ -118,7 +119,7 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
               } @else {
                 <p class="muted">Todavía no hay entradas publicadas para este evento.</p>
               }
-              @if (soldOut(event) && eventDetailStore.tickets().length) {
+              @if (!hasEnded(event.endsAt) && soldOut(event) && eventDetailStore.tickets().length) {
                 <div class="waitlist-callout"><strong>ENTRADAS AGOTADAS</strong>
                   <p>Apúntate para guardar tu interés si vuelven a aparecer entradas.</p>
                   @if (eventDetailStore.joinedWaitlist()) { <span role="status">✓ Ya estás en la lista de espera</span> }
@@ -148,6 +149,9 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
                 @if (event.venueSlug) {
                   <strong><a [routerLink]="['/venues', event.venueSlug]">{{ event.venueName || eventDetailStore.venue()?.name }} ↗</a></strong>
                 } @else { <strong>{{ event.venueName || eventDetailStore.venue()?.name || 'Local por confirmar' }}</strong> }
+                @if (eventDetailStore.venue()?.websiteUrl; as website) {
+                  <a [href]="website" target="_blank" rel="noopener noreferrer">Web del local ↗</a>
+                }
                 <small>{{ eventDetailStore.venue()?.zone ? eventDetailStore.venue()?.zone + ' · ' : ''
                   }}{{ event.municipality || eventDetailStore.venue()?.municipality }}</small>
               </div>
@@ -158,7 +162,10 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
               }
               @if (eventDetailStore.promoter(); as promoter) {
                 <div>
-                  <span>ORGANIZA</span><strong><a [routerLink]="['/promoters', promoter.slug]">{{ promoter.name }} ↗</a></strong>
+                  <span>ORGANIZA</span>
+                  @if (promoter.websiteUrl; as website) {
+                    <strong><a [href]="website" target="_blank" rel="noopener noreferrer">{{ promoter.name }} ↗</a></strong>
+                  } @else { <strong>{{ promoter.name }}</strong> }
                 </div>
               }
               @if (distanceTo(event); as distance) {
@@ -193,20 +200,15 @@ import { EventImageCarouselComponent } from '../components/event-image-carousel.
             </div>
           </aside>
         </div>
+        <app-event-banner title="Eventos similares" empty="Aún no hay otros eventos relacionados." [events]="event.similar ?? []" />
       }
     </div>
-    @if (eventsStore.selectedEvent(); as viewedEvent) {
-      <div class="page-width">
-        <p class="muted">Medición opcional: contabiliza esta visita en el ranking agregado. No se guardan datos personales en el contador.</p>
-        <button class="text-action" [disabled]="eventDetailStore.viewPending() || eventDetailStore.viewRecorded()"
-          (click)="eventDetailStore.recordConsentedView(viewedEvent.slug)">
-          {{ eventDetailStore.viewRecorded() ? 'Visita contabilizada' : 'Permitir contabilizar esta visita' }}
-        </button>
-      </div>
-    }
   `,
 })
 export class EventDetailPage {
+  readonly upcomingFrom = new Date().toISOString();
+  hasEnded(endsAt: string) { return Date.parse(endsAt) <= Date.now(); }
+
   readonly slug = input<string>('');
   readonly eventsStore = inject(EventsStore);
   readonly eventDetailStore = inject(EventDetailStore);
@@ -231,7 +233,7 @@ export class EventDetailPage {
   constructor() {
     effect(() => {
       const slug = this.slug();
-      if (slug) void this.loadPageForSlug(slug);
+      if (slug) untracked(() => void this.loadPageForSlug(slug));
     });
     void this.favoritesStore.load();
   }
@@ -245,6 +247,7 @@ export class EventDetailPage {
     }
     const event = this.eventsStore.selectedEvent();
     if (event?.slug === slug) {
+      void this.eventDetailStore.recordView(slug);
       await this.eventDetailStore.loadEventRelations(event);
       const requested = this.route.snapshot.queryParamMap.get('addTicket');
       const quantity = Number(this.route.snapshot.queryParamMap.get('qty'));

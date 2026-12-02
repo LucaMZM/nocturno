@@ -20,6 +20,8 @@ No se copiaron código, textos legales, logotipos ni assets de Fourvenues.
 Layout App → componente visual con inputs/outputs → YomoganStore → YomoganApiService
 → POST /api/yomogan/chat → controller → service RAG → repository → PostgreSQL.
 
+Yomogan puede conversar sobre temas cotidianos y responder preguntas de seguimiento con Ollama. Las respuestas de charla no incluyen tarjetas de eventos. Cuando se buscan planes, las entradas, los precios y la disponibilidad proceden del catálogo.
+
 El historial se mantiene solo en memoria durante la conversación. «Nueva conversación»
 lo borra y descarta respuestas antiguas pendientes. El componente gestiona presentación,
 controles, foco y scroll; el Store gestiona peticiones, errores y respuestas.
@@ -155,7 +157,7 @@ Variables reales (backend/ai/.env.example):
 - YOMOGAN_CHAT_URL=http://127.0.0.1:11434
 - YOMOGAN_EMBED_PROVIDER=ollama; YOMOGAN_EMBED_MODEL=embeddinggemma
 - YOMOGAN_EMBED_URL=http://127.0.0.1:11434
-- YOMOGAN_TIMEOUT_MS=60000 (hasta 180000 para CPU lenta)
+- YOMOGAN_TIMEOUT_MS=150000 (hasta 180000 para CPU lenta)
 - YOMOGAN_API_KEY y YOMOGAN_EMBED_API_KEY: opcionales, nunca en Angular.
 - Proveedores compatibles: elegir compatible, base URL terminada en /v1 y modelos
   que soporten JSON Schema para chat y /embeddings para vectores.

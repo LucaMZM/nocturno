@@ -13,16 +13,16 @@ export class CartApiService {
   getCart(): Promise<ApiResponse<Cart>> {
     return firstValueFrom(this.http.get<ApiResponse<Cart>>(this.root));
   }
-  addItem(ticketTypeId: string, quantity: number): Promise<ApiResponse<Cart>> {
-    return firstValueFrom(this.http.post<ApiResponse<Cart>>(`${this.root}/items`, { ticketTypeId, quantity }));
+  addItem(ticketTypeId: string, quantity: number, key: string): Promise<ApiResponse<Cart>> {
+    return firstValueFrom(this.http.post<ApiResponse<Cart>>(`${this.root}/items`, { ticketTypeId, quantity }, { headers: { 'Idempotency-Key': key } }));
   }
-  updateItem(itemId: string, quantity: number): Promise<ApiResponse<Cart>> {
-    return firstValueFrom(this.http.patch<ApiResponse<Cart>>(`${this.root}/items/${encodeURIComponent(itemId)}`, { quantity }));
+  updateItem(itemId: string, quantity: number, expectedQuantity: number, key: string): Promise<ApiResponse<Cart>> {
+    return firstValueFrom(this.http.patch<ApiResponse<Cart>>(`${this.root}/items/${encodeURIComponent(itemId)}`, { quantity, expectedQuantity }, { headers: { 'Idempotency-Key': key } }));
   }
-  removeItem(itemId: string): Promise<ApiResponse<Cart>> {
-    return firstValueFrom(this.http.delete<ApiResponse<Cart>>(`${this.root}/items/${encodeURIComponent(itemId)}`));
+  removeItem(itemId: string, key: string): Promise<ApiResponse<Cart>> {
+    return firstValueFrom(this.http.delete<ApiResponse<Cart>>(`${this.root}/items/${encodeURIComponent(itemId)}`, { headers: { 'Idempotency-Key': key } }));
   }
-  clear(): Promise<ApiResponse<Cart>> {
-    return firstValueFrom(this.http.delete<ApiResponse<Cart>>(`${this.root}/items`));
+  clear(key: string): Promise<ApiResponse<Cart>> {
+    return firstValueFrom(this.http.delete<ApiResponse<Cart>>(`${this.root}/items`, { headers: { 'Idempotency-Key': key } }));
   }
 }

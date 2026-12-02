@@ -43,7 +43,12 @@ test('Shop: seis endpoints, facetas, filtros, variantes y compatibilidad', { ski
       assert.ok(result.data.every(row => row.email === undefined && row.phone === undefined));
     }
     const filters = '?promoterId='+host+'&genre=TECHNO&municipality=Valencia&search='+marker;
+    for (const [i, visits] of [2, 8, 90, 99].entries()) {
+      await db.query('INSERT INTO event_daily_views(event_id,day,views) VALUES($1,CURRENT_DATE,$2)', [events[i], visits]);
+    }
     const list = await call(prefix+'/events'+filters+'&limit=1&sort=price');
+    assert.deepEqual(list.mostVisited.map(e=>e.slug), [marker+'-1', marker+'-0']);
+    assert.deepEqual((await call(prefix+'/events'+filters+'&maxPrice=15')).mostVisited.map(e=>e.slug), [marker+'-0']);
     assert.equal(list.pagination.total,2);
     assert.equal(list.data[0].id,events[0]);
     assert.equal((await call(prefix+'/events'+filters+'&page=2&limit=1&sort=price')).data[0].id,events[1]);
@@ -51,8 +56,25 @@ test('Shop: seis endpoints, facetas, filtros, variantes y compatibilidad', { ski
     assert.equal((await call(prefix+'/events?promoterId='+randomUUID())).pagination.total,0);
     assert.equal((await call(prefix+'/events?genre=INVENTADO')).status,400);
     assert.equal((await call(prefix+'/events?page=-1')).status,400);
+    // Todos comparten municipio. Un CLUB añade tipo; el otro solo coincide en ciudad.
+    for (const type of ['CLUB', 'CONCERT']) {
+      const id = randomUUID();
+      events.push(id);
+      await db.query(`INSERT INTO events(id,venue_id,title,slug,event_type,starts_at,ends_at,status)
+        VALUES($1,$2,$3,$3,$4,NOW()+interval '1 day',NOW()+interval '2 days','PUBLISHED')`,
+        [id,venue,marker+'-'+type.toLowerCase(),type]);
+    }
     const detail = await call(prefix+'/events/'+marker+'-0');
     assert.equal(detail.data.id,events[0]);
+    const matches = detail.data.similar.filter(e => e.slug.startsWith(marker));
+    assert.deepEqual(matches.map(e => [e.slug,e.sharedFilters]), [[marker+'-1',3],[marker+'-club',2]]);
+    assert.ok(detail.data.similar.every(e=>![0,2,3].some(i=>e.slug===marker+'-'+i)));
+    await db.query("UPDATE events SET starts_at=NOW()-interval '2 days',ends_at=NOW()-interval '1 day' WHERE id=$1", [events[1]]);
+    assert.ok(!(await call(prefix+'/events/'+marker+'-0')).data.similar.some(e=>e.slug===marker+'-1'));
+    await db.query("UPDATE events SET starts_at=NOW()-interval '2 days',ends_at=NOW()-interval '1 day' WHERE id=$1", [events[0]]);
+    const archived = (await call(prefix+'/events/'+marker+'-0')).data.similar;
+    assert.ok(archived.some(e=>e.slug===marker+'-1' && e.hasEnded && e.sharedFilters===3));
+    await db.query("UPDATE events SET starts_at=NOW()+interval '2 days',ends_at=NOW()+interval '3 days' WHERE id=$1", [events[0]]);
     const variants = await call(prefix+'/events/'+marker+'-0/variants');
     assert.equal(variants.data[0].available,7);
     assert.equal(variants.data[0].purchasable,true);

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const email = z.email().max(320).transform((value) => value.toLowerCase());
-const password = z.string().min(10).max(128);
+const password = z.string().min(4).max(128);
 
 export const registerInput = z.object({
   email,

@@ -17,19 +17,13 @@ La migración incremental 015_event_daily_views.sql solo añade contadores diari
 y un índice. No se ha aplicado a la base habitual. Aplicarla con npm run db:migrate
 antes de arrancar esta versión contra esa base.
 
-POST /api/shop/events/:slug/view registra una visita autorizada expresamente desde
-el detalle; GET /api/dashboard/most-visited?days=7 (o 30) muestra el ranking real,
+POST /api/shop/events/:slug/view registra cada apertura del detalle público; GET /api/dashboard/most-visited?days=7 (o 30) muestra el ranking real,
 limitado por ownership. Sin registros, se muestra vacío. sort=views ordena por
 últimos 30 días; sold sigue siendo la suma real del stock vendido.
 
 ### Privacidad y límites de la métrica
-No se activa medición automáticamente, ni se reutiliza el demostrador de cookies
-como consentimiento jurídico. El visitante autoriza cada registro desde el detalle.
-PostgreSQL contiene únicamente event_id, día y contador. Un HMAC efímero de IP/día
-permanece solo en memoria del servidor para deduplicar; no se registran IPs en esta
-tabla. No son personas únicas: NAT puede infracontar, un reinicio o varias réplicas
-pueden contar de nuevo. Un atacante puede falsificar User-Agent; la detección de
-bots/prefetch y los límites reducen abuso, no certifican tráfico humano.
+Al abrir la ficha se incrementa el contador del evento y día. Cada nueva apertura cuenta.
+El HMAC efímero de IP limita las ráfagas en memoria. El backend descarta bots y precargas.
 Se requieren política de privacidad y revisión del despliegue antes de utilizar
 estas métricas para analítica comercial. Los logs generales existentes del servidor
 tienen su política independiente; esto no los convierte en anónimos.
@@ -37,7 +31,7 @@ tienen su política independiente; esto no los convierte en anónimos.
 ### Pruebas
 A: 82 backend, 51 frontend, build correcto.
 B: 83 backend, 53 frontend, build correcto; migraciones y auditoría en base temporal.
-Pruebas SQL de ownership, filtros, orden y visitas/dedupe. Tests del contrato URL
+Pruebas SQL de ownership, filtros, orden y visitas repetidas. Tests del contrato URL
 y cambios DST. Navegador headless con seed exclusivamente en base efímera:
 Home sin carruseles, perfil sin avatares, grid a 390/768/1280 sin overflow,
 calendario, cambio de mes y recarga con filtros. Capturas en screenshots/evolucion.

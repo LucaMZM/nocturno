@@ -22,7 +22,7 @@ import { ErrorStateComponent } from '../../../shared/components/states';
             <p class="public-profile-lead">{{ profile.venue.description || profile.venue.type.replaceAll('_', ' ') }}</p>
             <p>{{ profile.venue.address }} · {{ profile.venue.municipality }}, {{ profile.venue.province }}</p>
             @if (profile.venue.websiteUrl) { <a [href]="profile.venue.websiteUrl" target="_blank" rel="noopener noreferrer">Web del local ↗</a> }
-            @if (!profile.venue.isDemo && profile.venue.sourceUrl) { <p class="muted">Datos del local: <a [href]="profile.venue.sourceUrl" target="_blank" rel="noopener noreferrer">fuente ↗</a>. Las propuestas ficticias de Nocturno no forman parte de la programación oficial del local.</p> }
+            @if (!profile.venue.isDemo && profile.venue.sourceUrl) { <p class="muted">Datos del local: <a [href]="profile.venue.sourceUrl" target="_blank" rel="noopener noreferrer">fuente ↗</a>.</p> }
           </div>
           @if (profile.venue.imageUrl) { <img [src]="profile.venue.imageUrl" [alt]="profile.venue.name" /> }
           @else { <div class="public-profile-art" aria-hidden="true">NOCTURNO.</div> }

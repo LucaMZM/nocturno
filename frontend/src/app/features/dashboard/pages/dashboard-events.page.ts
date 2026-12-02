@@ -1,3 +1,4 @@
+import { EventPhoto } from '../../../shared/components/event-photo';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { managementDefaults, ManagementFilters, parseManagementFilters, managementChips, monthDays } from '../utils/management-filters';
 import { Component, inject, OnInit, computed, effect, untracked } from '@angular/core';
@@ -13,7 +14,7 @@ type EventView = 'all' | 'active' | 'inactive' | 'deleted';
 
 @Component({
   selector: 'app-dashboard-events-page',
-  imports: [RouterLink, FormsModule, EventDeletionDialogComponent],
+  imports: [EventPhoto, RouterLink, FormsModule, EventDeletionDialogComponent],
   template: `
     @if (dashboard.deletionEventId()) {
       <app-event-deletion-dialog [title]="dashboard.deletionTitle()" [impact]="dashboard.deletionImpact()"
@@ -86,7 +87,7 @@ type EventView = 'all' | 'active' | 'inactive' | 'deleted';
       <div class="admin-event-grid">
         @for (event of dashboard.events(); track event.id) {
           <article class="admin-event-card">
-            @if (event.posterUrl) { <img [src]="event.posterUrl" alt="" loading="lazy" /> }
+            <img [eventPhoto]="event.posterUrl" [photoKey]="event.slug" alt="" loading="lazy" />
             <h3>{{ event.title }}</h3><p>{{ date(event.startsAt) }} · {{ event.venueName }}</p>
             <span [class]="'state-badge state-' + tone(event.status)">{{ label(event.status) }}</span>
             <span [class]="'state-badge state-' + tone(event.deletedAt ? 'DELETED' : event.isActive ? 'ACTIVE' : 'INACTIVE')">{{ label(event.deletedAt ? 'DELETED' : event.isActive ? 'ACTIVE' : 'INACTIVE') }}</span>

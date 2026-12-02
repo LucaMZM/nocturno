@@ -11,7 +11,7 @@
     @if (avatarUrl() && !avatarFailed()) {
       <img [src]="avatarUrl()!" alt="" width="46" height="46" (error)="avatarFailed.set(true)" />
     }
-    <span><strong>Yomogan</strong><small>Tu próximo plan</small></span
+    <span><strong>Yomogan</strong><small>Hablemos</small></span
     ><span aria-hidden="true">↗</span>
   </button>
   @if (open()) {
@@ -62,10 +62,9 @@
         @if (!messages().length) {
           <div class="yomogan-welcome">
             <p class="yomogan-kicker">LA NOCHE EMPIEZA AQUÍ</p>
-            <h3>¿Qué te apetece<br />hacer hoy?</h3>
+            <h3>¿De qué hablamos?</h3>
             <p>
-              Dime ciudad, música y presupuesto. Buscaremos un plan entre los eventos del catálogo,
-              con los precios y entradas que haya ahora.
+              Podemos hablar de música, cine o lo que tengas en mente. Si te apetece salir, también puedo buscarte entradas.
             </p>
             <div class="yomogan-suggestions">
               @for (suggestion of suggestions; track suggestion) {
@@ -94,24 +93,16 @@
                   message.reply?.mode === 'search'
                     ? 'Búsqueda · sin respuesta IA'
                     : message.reply?.mode === 'clarification'
-                      ? 'Afinemos el plan'
-                      : 'IA · contexto del catálogo'
+                      ? 'Yomogan · aviso'
+                      : message.reply?.mode === 'conversation' ? 'Conversación' : 'IA · contexto del catálogo'
                 }}</span>
               </div>
             }
             <p class="yomogan-message-text">{{ message.content }}</p>
             @for (event of message.reply?.events ?? []; track event.id) {
               <a class="yomogan-event" [routerLink]="event.href" (click)="openChanged.emit(false)">
-                @if (event.posterUrl) {
-                  <img
-                    [src]="event.posterUrl"
-                    [alt]="event.venueName"
-                    loading="lazy"
-                    (error)="hideImage($event)"
-                  />
-                }
+                <img [eventPhoto]="event.posterUrl" [photoKey]="event.slug" [alt]="event.title" loading="lazy" />
                 <div>
-                  <span class="yomogan-demo">{{ event.isDemo ? 'EVENTO DEMO' : 'CATÁLOGO' }}</span>
                   <h3>{{ event.title }}</h3>
                   <p>{{ event.venueName }} · {{ event.municipality }}</p>
                   <p>{{ when(event.startsAt) }} · hora peninsular</p>
@@ -125,7 +116,7 @@
               </a>
             }
             @if (message.reply?.events?.length) {
-              <p class="yomogan-disclaimer">{{ message.reply!.disclaimer }}</p>
+              @if (message.reply!.events.length) { <p class="yomogan-disclaimer">Consulta la disponibilidad en la ficha del evento.</p> }
             }
           </article>
         }
@@ -142,7 +133,7 @@
         }
       </div>
       <form class="yomogan-composer" (submit)="$event.preventDefault(); send()">
-        <label class="yomogan-input-label" for="yomogan-message">Cuéntame tu plan</label>
+        <label class="yomogan-input-label" for="yomogan-message">Tu mensaje</label>
         <div>
           <textarea
             #composer
@@ -151,7 +142,7 @@
             maxlength="1200"
             [value]="draft()"
             (input)="draft.set($any($event.target).value)"
-            placeholder="Ciudad, música, presupuesto…"
+            placeholder="Escribe a Yomogan…"
           ></textarea>
           <button
             type="submit"

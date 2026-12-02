@@ -19,6 +19,7 @@ import { FavoritesStore } from '../features/favorites/store/favorites.store';
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
             >Descubrir</a
           >
+          <button type="button" class="header-action" aria-haspopup="dialog" (click)="chatRequested.emit()">Yomogan</button>
           <a routerLink="/favorites" routerLinkActive="active">Favoritos</a>
           <a routerLink="/cart" routerLinkActive="active" class="cart-nav"
             [attr.aria-label]="'Carrito, ' + cart.itemCount() + ' entradas'">
@@ -54,6 +55,7 @@ export class HeaderComponent {
   readonly municipality = input.required<string>();
   readonly municipalities = input.required<string[]>();
   readonly locationChanged = output<string>();
+  readonly chatRequested = output<void>();
 
   async logout() {
     try { await this.auth.logout(); }

@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse, PaginatedResponse } from '../../../core/models/api.model';
-import { Event, EventFilters, EventWritePayload } from '../../../core/models/domain.model';
+import { Event, EventPreview, EventFilters, EventWritePayload } from '../../../core/models/domain.model';
 import { eventFilterEntries } from '../../../shared/utils/event-filter-entries';
 import { LocationStore } from '../../location/store/location.store';
 
@@ -56,7 +56,7 @@ export class EventsApiService {
     if (hasAutomaticLocation) {
       params = params.set('latitude', latitude).set('longitude', longitude);
     }
-    return this.http.get<PaginatedResponse<Event>>(`${environment.apiUrl}/shop/events`, { params });
+    return this.http.get<PaginatedResponse<Event> & { mostVisited: EventPreview[] | null }>(`${environment.apiUrl}/shop/events`, { params });
   }
 
   recordView(slug: string): Promise<void> {

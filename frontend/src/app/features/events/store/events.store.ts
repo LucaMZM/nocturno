@@ -2,7 +2,7 @@ import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { computed, inject, DestroyRef } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { Pagination } from '../../../core/models/api.model';
-import { Event, EventFilters } from '../../../core/models/domain.model';
+import { Event, EventPreview, EventFilters } from '../../../core/models/domain.model';
 import { EventsApiService } from '../services/events-api.service';
 import { toApiProblem } from '../../../shared/utils/api-error';
 import {
@@ -14,6 +14,7 @@ import {
 
 // List results, filters, pagination and public detail share this SignalStore.
 interface EventsState {
+  mostVisited: EventPreview[] | null;
   events: Event[];
   selectedEvent: Event | null;
   filters: EventFilters;
@@ -28,6 +29,7 @@ interface EventsState {
   initialized: boolean;
 }
 const initialState: EventsState = {
+  mostVisited: null,
   events: [],
   selectedEvent: null,
   filters: DEFAULT_EVENT_FILTERS,
@@ -77,6 +79,7 @@ export const EventsStore = signalStore(
       const eventFilters = store.filters();
       const isLoadingAnotherPage = eventFilters.page > DEFAULT_EVENT_PAGE;
       patchState(store, {
+        mostVisited: null,
         loading: !isLoadingAnotherPage,
         loadingMore: isLoadingAnotherPage,
         error: null,
@@ -87,6 +90,7 @@ export const EventsStore = signalStore(
         const response = await firstValueFrom(eventsApiService.observeEvents(eventFilters).pipe(takeUntil(cancelList)));
         if (requestId !== latestListRequestId) return;
         patchState(store, {
+          mostVisited: response.mostVisited ?? null,
           events: response.data,
           pagination: response.pagination,
           loading: false,

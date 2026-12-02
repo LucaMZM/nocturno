@@ -44,7 +44,10 @@ export interface Venue {
   updatedAt: string;
 }
 
+export type EventPreview = Pick<Event, 'title' | 'slug' | 'posterUrl' | 'municipality'> & { sharedFilters?: number; hasEnded?: boolean };
+
 export interface Event {
+  similar?: EventPreview[];
   soldCount?: number;
   id: string;
   venueId: string;

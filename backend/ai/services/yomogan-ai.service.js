@@ -41,28 +41,31 @@ export const yomoganAiService = {
     return [env.YOMOGAN_EMBED_PROVIDER, env.YOMOGAN_EMBED_URL, env.YOMOGAN_EMBED_MODEL].join('|');
   },
   async generate(system, input, schema) {
-    const format = z.toJSONSchema(schema);
+    const format = schema && z.toJSONSchema(schema);
     const messages = [
       { role: 'system', content: system },
-      { role: 'user', content: JSON.stringify(input) },
+      ...(Array.isArray(input) ? input : [{ role: 'user', content: JSON.stringify(input) }]),
     ];
     const ollama = env.YOMOGAN_PROVIDER === 'ollama';
+    // Qwen3 separa el razonamiento en message.thinking con think activado.
+    // El chat público solo consume message.content.
+    const separateThinking = !schema && /^qwen3(?::|$)/i.test(env.YOMOGAN_MODEL);
     const body = ollama
       ? {
           model: env.YOMOGAN_MODEL,
           messages,
           format,
           stream: false,
-          think: false,
+          think: separateThinking,
           keep_alive: env.YOMOGAN_KEEP_ALIVE,
-          options: { temperature: 0.2, num_predict: 600, num_ctx: 4096 },
+          options: { temperature: 0.2, num_predict: separateThinking ? 3072 : 600, num_ctx: 4096 },
         }
       : {
           model: env.YOMOGAN_MODEL,
           messages,
           temperature: 0.2,
           max_tokens: 600,
-          response_format: {
+          response_format: format && {
             type: 'json_schema',
             json_schema: { name: 'yomogan', strict: true, schema: format },
           },
@@ -74,6 +77,10 @@ export const yomoganAiService = {
       body,
     );
     const content = ollama ? result.message?.content : result.choices?.[0]?.message?.content;
+    if (!schema) {
+      if (typeof content !== 'string' || !content.trim()) throw unavailable();
+      return content.trim().slice(0, 1150);
+    }
     const diagnostic = {
       finish: result.done_reason ?? result.choices?.[0]?.finish_reason,
       characters: content?.length ?? 0,

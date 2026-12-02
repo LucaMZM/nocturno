@@ -60,7 +60,8 @@ export const preferenceSchema = z
     date: z.iso.date().nullable(),
   })
   .strict();
-export const replySchema = z
+function recommendationReply(idSchema, minimum) {
+  return z
   .object({
     message: z
       .string()
@@ -78,7 +79,7 @@ export const replySchema = z
       .array(
         z
           .object({
-            id: z.uuid(),
+            id: idSchema,
             reasons: z
               .array(z.enum(['MUSIC', 'ATMOSPHERE', 'PRICE', 'VENUE', 'AUDIENCE', 'TYPE']))
               .min(1)
@@ -86,6 +87,15 @@ export const replySchema = z
           })
           .strict(),
       )
+      .min(minimum)
       .max(3),
   })
   .strict();
+}
+export const replySchema = recommendationReply(z.uuid(), 0);
+export const replyForCatalog = ids => recommendationReply(z.enum(ids), 1);
+
+export const conversationSchema = z.object({
+  intent: z.enum(['conversation', 'catalog']),
+  message: z.string().trim().max(1100),
+}).strict().refine(turn => turn.intent === 'catalog' || turn.message.length > 0);

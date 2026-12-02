@@ -1,3 +1,4 @@
+import { EventPhoto } from '../../../shared/components/event-photo';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -14,7 +15,7 @@ import { YomoganMessage } from '../services/yomogan-api.service';
 
 @Component({
   selector: 'app-yomogan-chat',
-  imports: [RouterLink],
+  imports: [EventPhoto, RouterLink],
   templateUrl: './yomogan-chat.component.html',
   styleUrl: './yomogan-chat.component.css',
 })
@@ -38,8 +39,8 @@ export class YomoganChatComponent {
   readonly suggestions = [
     'Techno en Valencia por menos de 20 €',
     '¿Qué planes hay el sábado en Madrid?',
-    'Reggaetón universitario en Barcelona',
-    'Estoy indeciso, ¿por dónde empezamos?',
+    '¿Qué diferencia hay entre el house y el techno?',
+    'Recomiéndame una peli para esta noche',
   ];
   private wasOpen = false;
   private lastCount = 0;
