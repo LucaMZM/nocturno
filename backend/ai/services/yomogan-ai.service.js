@@ -47,15 +47,18 @@ export const yomoganAiService = {
       ...(Array.isArray(input) ? input : [{ role: 'user', content: JSON.stringify(input) }]),
     ];
     const ollama = env.YOMOGAN_PROVIDER === 'ollama';
+    // Qwen3 separa el razonamiento en message.thinking con think activado.
+    // El chat público solo consume message.content.
+    const separateThinking = !schema && /^qwen3(?::|$)/i.test(env.YOMOGAN_MODEL);
     const body = ollama
       ? {
           model: env.YOMOGAN_MODEL,
           messages,
           format,
           stream: false,
-          think: false,
+          think: separateThinking,
           keep_alive: env.YOMOGAN_KEEP_ALIVE,
-          options: { temperature: 0.2, num_predict: 600, num_ctx: 4096 },
+          options: { temperature: 0.2, num_predict: separateThinking ? 2048 : 600, num_ctx: 4096 },
         }
       : {
           model: env.YOMOGAN_MODEL,

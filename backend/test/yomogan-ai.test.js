@@ -16,6 +16,8 @@ test('AI adapter uses both protocols, validates structured output and redacts pr
       res.statusCode = 503;
       return res.end('{"private":"provider secret"}');
     }
+    if (req.url.endsWith('/api/chat') && body.think)
+      return res.end(JSON.stringify({message: {thinking: 'interno', content: 'Una respuesta en español.'}}));
     if (req.url.endsWith('/api/chat'))
       return res.end(JSON.stringify({ message: { content: '{"answer":"hola"}' } }));
     if (req.url.endsWith('/chat/completions'))
@@ -54,6 +56,11 @@ test('AI adapter uses both protocols, validates structured output and redacts pr
     assert.equal(requests[0].body.format.type, 'object');
     assert.equal(requests[2].body.response_format.type, 'json_schema');
     assert.equal(requests[0].key, 'Bearer ' + env.YOMOGAN_API_KEY);
+    env.YOMOGAN_PROVIDER = 'ollama';
+    env.YOMOGAN_MODEL = 'qwen3:4b';
+    const history = [{role: 'user', content: 'Hola'}];
+    assert.equal(await yomoganAiService.generate('test', history), 'Una respuesta en español.');
+    assert.deepEqual(requests.at(-1).body.messages.slice(1), history);
     env.YOMOGAN_MODEL = 'bad';
     await assert.rejects(
       yomoganAiService.generate('test', {}, z.object({ answer: z.string() })),
