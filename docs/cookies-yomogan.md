@@ -157,7 +157,7 @@ Variables reales (backend/ai/.env.example):
 - YOMOGAN_CHAT_URL=http://127.0.0.1:11434
 - YOMOGAN_EMBED_PROVIDER=ollama; YOMOGAN_EMBED_MODEL=embeddinggemma
 - YOMOGAN_EMBED_URL=http://127.0.0.1:11434
-- YOMOGAN_TIMEOUT_MS=60000 (hasta 180000 para CPU lenta)
+- YOMOGAN_TIMEOUT_MS=150000 (hasta 180000 para CPU lenta)
 - YOMOGAN_API_KEY y YOMOGAN_EMBED_API_KEY: opcionales, nunca en Angular.
 - Proveedores compatibles: elegir compatible, base URL terminada en /v1 y modelos
   que soporten JSON Schema para chat y /embeddings para vectores.

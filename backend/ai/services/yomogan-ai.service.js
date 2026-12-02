@@ -58,7 +58,7 @@ export const yomoganAiService = {
           stream: false,
           think: separateThinking,
           keep_alive: env.YOMOGAN_KEEP_ALIVE,
-          options: { temperature: 0.2, num_predict: separateThinking ? 2048 : 600, num_ctx: 4096 },
+          options: { temperature: 0.2, num_predict: separateThinking ? 3072 : 600, num_ctx: 4096 },
         }
       : {
           model: env.YOMOGAN_MODEL,
