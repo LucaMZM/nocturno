@@ -139,3 +139,48 @@ test('Gateway limita el cuerpo, termina por timeout y mantiene las rutas interna
   assert.equal((await fetch(url + '/api/Catalog-Context/events')).status, 404);
  } finally { await close(gateway); slow.closeAllConnections(); await close(slow); }
 });
+
+test('Gateway rejects encoded internal routes and ambiguous path separators', async () => {
+ const received=[];
+ const core=createServer((req,res)=>{received.push(req.url);res.end('ok');});
+ const gateway=createGateway({core:await listen(core)});
+ const url=await listen(gateway);
+ try {
+  for (const path of ['/api/%63atalog-context/events','/api/YOMOGAN/chat','/api/yomogan%2fchat','/api/%2563atalog-context/events','/api/yomogan/admin']) {
+   assert.equal((await fetch(url+path)).status,404,path);
+  }
+  assert.deepEqual(received,[]);
+  assert.equal((await fetch(url+'/api/shop/events?q=hello%20world')).status,200);
+ } finally {await close(gateway);await close(core);}
+});
+
+test('Oversized chunked request never reaches upstream', async () => {
+ let hits=0;
+ const ai=createServer((req,res)=>{hits++;req.resume();res.end('ok');});
+ const gateway=createGateway({ai:await listen(ai)});
+ const url=await listen(gateway);
+ try {
+  const {request}=await import('node:http');
+  const status=await new Promise((resolve,reject)=>{
+   const outgoing=request(url+'/api/yomogan/chat',{method:'POST'},res=>{res.resume();resolve(res.statusCode);});
+   outgoing.on('error',reject);
+   outgoing.write('a'.repeat(8192));outgoing.end('b'.repeat(8193));
+  });
+  assert.equal(status,413);
+  assert.equal(hits,0);
+ }finally{await close(gateway);await close(ai);}
+});
+
+test('Gateway closes truncated upstream responses instead of hanging', async () => {
+ const core=createServer((req,res)=>{
+  res.writeHead(200,{'content-length':'100'});res.write('partial');
+  setTimeout(()=>res.destroy(),25);
+ });
+ const gateway=createGateway({core:await listen(core),timeout:500});
+ const url=await listen(gateway);
+ try{
+  const result=await fetch(url+'/api/shop/events');
+  assert.equal(result.status,200);
+  await assert.rejects(result.text());
+ }finally{await close(gateway);await close(core);}
+});

@@ -104,5 +104,17 @@ jobs:
           curl -fsS http://localhost:4200/ | grep -q '<app-root'
           curl -fsS http://localhost:4200/api/shop/events | jq -e '.data | length > 0'
           curl -fsS http://localhost:4200/api/yomogan/config | jq -e '.data'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install isolated browser test
+        working-directory: frontend
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Browser session and authorization regression
+        working-directory: frontend
+        run: node tools/verify-session.mjs
       - if: always()
         run: docker compose down --volumes
